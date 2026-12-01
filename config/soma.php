@@ -1,6 +1,6 @@
 <?php
 
-// Rounds 13 and 14 screen on the same five round-12 SOMA tasks (round 14: Simeone, SOMA Discord 2026-11-18 10:33 UTC - only
+// Rounds 13, 14 and (assumed until its board opens) 15 screen on the same five round-12 SOMA tasks (round 14: Simeone, SOMA Discord 2026-11-18 10:33 UTC - only
 // the stage-1 tasks stay; screener 2 and the full evaluation use new ones). Short / longer follow their round-12 band labels.
 $somaStage1 = [
     'problems' => ['LMCache__LMCache-4380', 'algorithmicsuperintelligence__openevolve-260', 'bentoml__BentoML-5597', 'kernc__backtesting.py-1369', 'lastmile-ai__mcp-agent-303'],
@@ -23,15 +23,32 @@ return [
 
     'dashboard_url' => env('SOMA_DASHBOARD_URL', 'https://thesoma.ai/dashboard'),
 
-    // The competition the watcher follows (platform id 151 = round 14, Claude Code + anthropic/claude-haiku-5.5 again, since
-    // 2026-11-18; 150 = round 13, 2026-11-06 to 2026-11-18; 149 = round 12, openai/gpt-6-luna, 2026-10-21 to 2026-11-06;
+    // The competition the watcher follows (platform id 152 = round 15 since 2026-12-01 - "tomorrow's round runs just like the
+    // previous one, with the same setup", oli, SOMA Discord 2026-11-30 15:21 UTC; 151 = round 14, Claude Code +
+    // anthropic/claude-haiku-5.5 again, 2026-11-18 to 2026-12-01; 150 = round 13, 2026-11-06 to 2026-11-18; 149 = round 12, openai/gpt-6-luna, 2026-10-21 to 2026-11-06;
     // 148 = round 11 until 2026-10-21).
-    'competition' => (int) env('SOMA_COMPETITION', 151),
+    'competition' => (int) env('SOMA_COMPETITION', 152),
 
-    // Platform id => round number and the dates shown on the overview (UTC).
+    // Platform id => round number and the dates shown on the overview (UTC). review_end + final_weights: the team's final
+    // result once the code review is over (the round page then shows the round as final with these weights).
     'competitions' => [
+        // round 15: same setup as round 14 (oli 2026-11-30 15:21 UTC); no dates posted yet (2026-12-01 14:4x UTC) - add
+        // upload_deadline / evaluation_end when the team announces them
+        152 => ['round' => 15],
         // round 14: uploads 2026-11-17 14:30 -> 11-24 14:30, evaluation -> 12-01 14:30 (oli, SOMA Discord 2026-11-13 11:24 UTC)
-        151 => ['round' => 14, 'upload_deadline' => '2026-11-24 14:30:00', 'evaluation_end' => '2026-12-01 14:30:00'],
+        // review over: oli, SOMA Discord 2026-12-01 13:52 UTC ("review is officially over"; the first review list of 2026-11-30
+        // 14:03 UTC stood, the seven elements went to the board's first places)
+        151 => [
+            'round' => 14, 'upload_deadline' => '2026-11-24 14:30:00', 'evaluation_end' => '2026-12-01 14:30:00',
+            'review_end' => '2026-12-01 13:52:35',
+            'final_weights' => [
+                '5ConFQCyJ5UpxbHZbkTXVAjH32cifr2vypnjidXfyUQJnmKH' => 0.40,
+                '5CwcDQE1nd5awuMRj9cWNU3NVwk9fbnmkGH55wv21wvz6TSC' => 0.25,
+                '5DiFan2XZeRnEXvYv13AZ4bvH6ifizbwUqLuiS52KxbApw8T' => 0.15,
+                '5CmG5ZeWmx4yaLDTiXJfhEK7c78LX9WDFaXLZfuRPMPLjjk4' => 0.10,
+                '5HToDuAu1oXqyRCMfZRutqLxmX7yjCxATLJKbfS9ikczKvUT' => 0.10,
+            ],
+        ],
         // round 13: the board's timeframe (2026-11-06 00:56 UTC) - uploads reverted and reopened on 2026-11-05, window extended by a day
         150 => ['round' => 13, 'upload_deadline' => '2026-11-11 14:30:00', 'evaluation_end' => '2026-11-17 14:30:00'],
         149 => ['round' => 12, 'upload_deadline' => '2026-10-27 14:30:00', 'evaluation_end' => '2026-11-03 14:30:00'],
@@ -56,6 +73,7 @@ return [
     'stage1_by_competition' => [
         150 => $somaStage1,
         151 => $somaStage1,
+        152 => $somaStage1,   // same setup as round 14 (oli 2026-11-30) - check against the board when round 15 opens
     ],
 
     // Untouched output tokens per step on the evaluation model, per stage-1 problem (soma-miner rounds/round11/runs/cal-base, local
@@ -77,9 +95,9 @@ return [
         'kernc__backtesting.py-1369' => 359.0,
         'lastmile-ai__mcp-agent-303' => 413.0,
     ],
-    // Rounds on the same evaluation model as those local runs; other rounds get no step part. Round 14 (151) keeps round 13's
-    // agent, model and stage-1 tasks, so the round-13 untouched runs stand for it too.
-    'untouched_steps_competitions' => [147, 148, 150, 151],
+    // Rounds on the same evaluation model as those local runs; other rounds get no step part. Rounds 14 (151) and 15 (152, same
+    // setup by the team's word) keep round 13's agent, model and stage-1 tasks, so the round-13 untouched runs stand for them too.
+    'untouched_steps_competitions' => [147, 148, 150, 151, 152],
 
     // Fingerprints compare a miner's stage-1 runs with this miner of the same competition.
     'reference_hotkey_prefix' => env('SOMA_REFERENCE_PREFIX', '5GTwFUTB'),

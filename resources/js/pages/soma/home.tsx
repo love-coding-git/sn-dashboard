@@ -278,12 +278,18 @@ export default function Home(props: Props) {
     const end = competition.evaluation_end_at ? new Date(competition.evaluation_end_at).getTime() : null;
     const uploadEnd = competition.upload_deadline_at ? new Date(competition.upload_deadline_at).getTime() : null;
     const pending = Object.values(watcher.pending ?? {}).reduce((a, b) => a + b, 0);
+    // the team's final weights once the review is over, named like the rest of the page (ours by label, others by family)
+    const finals = (competition.final_weights ?? []).map((f) => {
+        const m = miners.find((x) => x.hotkey === f.hotkey);
+
+        return { ...f, name: m ? (m.is_ours ? (m.our_label ?? 'ours') : (m.family_name ?? '')) : '', ours: Boolean(m?.is_ours) };
+    });
 
     return (
         <>
             <Head title={`Round ${competition.round ?? competition.id}`} />
             <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 p-4 md:p-6">
-                <Hero leaders={v.leaders} competition={competition} phase={phase} now={now} end={end} uploadEnd={uploadEnd} done2={v.done2} done={v.done.length} running={v.running.length} scoring={v.scoring.length} passers={v.passers.length} entries={miners.length} watcher={watcher} pending={pending} />
+                <Hero leaders={v.leaders} competition={competition} phase={phase} now={now} end={end} uploadEnd={uploadEnd} done2={v.done2} done={v.done.length} running={v.running.length} scoring={v.scoring.length} passers={v.passers.length} entries={miners.length} watcher={watcher} pending={pending} finals={finals} />
 
                 <div className="grid gap-4 sm:grid-cols-3">
                     <Kpi icon={Sparkles} title="Our entries" tone="violet">
@@ -423,18 +429,22 @@ function Hero(p: {
     entries: number;
     watcher: WatcherInfo;
     pending: number;
+    finals: { hotkey: string; weight: number; name: string; ours: boolean }[];
 }) {
     const uploadsOpen = p.uploadEnd !== null && p.uploadEnd > p.now;
     const at = { stage1: 1, stage2: 2, full: 3, scored: 4 }[p.phase] ?? 0;
-    const current = uploadsOpen ? 0 : at;
+    // final = the team posted the result after the code review; fresh = a new round with no dates and no entries yet
+    const final = p.competition.review_end_at !== null;
+    const fresh = p.uploadEnd === null && p.entries === 0;
+    const current = final ? 5 : uploadsOpen || fresh ? 0 : at;
     // p.done / scoring / running count the current evaluation: stage 2 until the full evaluation starts, then the full evaluation
     const live = (done: number) => `${done} / ${p.passers} scored${p.scoring ? ` · ${p.scoring} scoring` : ''}${p.running ? ` · ${p.running} running` : ''}`;
     const steps: { label: string; icon: LucideIcon; note: string }[] = [
-        { label: 'Uploads', icon: Upload, note: p.uploadEnd ? `${uploadsOpen ? 'close' : 'closed'} ${utc(p.competition.upload_deadline_at)}` : '' },
+        { label: 'Uploads', icon: Upload, note: p.uploadEnd ? `${uploadsOpen ? 'close' : 'closed'} ${utc(p.competition.upload_deadline_at)}` : fresh ? 'dates not announced' : '' },
         { label: 'Stage 1', icon: Flag, note: `${p.passers} passed` },
         { label: 'Stage 2', icon: Gauge, note: at >= 3 ? `${p.done2} / ${p.passers} scored` : live(p.done) },
         { label: 'Full evaluation', icon: Users, note: at >= 3 ? live(p.done) : 'every stage-1 passer' },
-        { label: 'Final', icon: Crown, note: p.end ? `ends ${utc(p.competition.evaluation_end_at)}` : '' },
+        { label: 'Final', icon: Crown, note: final ? `review over ${utc(p.competition.review_end_at)}` : p.end ? `ends ${utc(p.competition.evaluation_end_at)}` : '' },
     ];
 
     return (
@@ -479,10 +489,12 @@ function Hero(p: {
                 </div>
                 <div className="text-right">
                     <div className="flex items-center justify-end gap-2 text-xs font-medium tracking-[0.2em] text-white/70 uppercase">
-                        <Timer className="size-3.5" /> evaluation ends in
+                        <Timer className="size-3.5" /> {final ? 'result' : fresh ? 'round opens' : 'evaluation ends in'}
                     </div>
-                    <div className="mt-1 text-4xl font-semibold tabular-nums">{p.end ? countdown(p.end - p.now) : '—'}</div>
-                    <p className="mt-1 text-sm text-white/80">{utc(p.competition.evaluation_end_at)} UTC</p>
+                    <div className="mt-1 text-4xl font-semibold tabular-nums">{final ? 'final' : p.end ? countdown(p.end - p.now) : '—'}</div>
+                    <p className="mt-1 text-sm text-white/80">
+                        {final ? `review over ${utc(p.competition.review_end_at)} UTC` : fresh ? 'dates not announced yet' : `${utc(p.competition.evaluation_end_at)} UTC`}
+                    </p>
                 </div>
             </div>
 
@@ -504,6 +516,29 @@ function Hero(p: {
                     );
                 })}
             </ol>
+
+            {p.finals.length > 0 && (
+                <div className="relative mt-5">
+                    <div className="mb-1.5 text-[11px] font-medium tracking-[0.18em] text-white/70 uppercase">final weights · the team's result after the review · click opens thesoma.ai</div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {p.finals.map((f) => (
+                            <a
+                                key={f.hotkey}
+                                href={somaUrl(p.competition.id, f.hotkey)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={cn('flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs backdrop-blur transition hover:bg-white/20', f.ours ? 'bg-emerald-400/30' : 'bg-white/10')}
+                                title={`${f.name} ${f.hotkey}`}
+                            >
+                                <Crown className="size-3.5 text-amber-200" />
+                                <span className="font-mono font-semibold tabular-nums">{f.weight.toFixed(2)}</span>
+                                {f.name && <span className="max-w-40 truncate text-white/85">{f.name}</span>}
+                                <span className="font-mono text-[11px] text-white/70">{f.hotkey.slice(0, 8)}</span>
+                            </a>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             <div className="relative mt-5 flex flex-wrap gap-2 text-xs">
                 <HeroChip>

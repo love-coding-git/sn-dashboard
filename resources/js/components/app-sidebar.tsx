@@ -32,12 +32,13 @@ import type { NavItem } from '@/types';
 type Sub = { title: string; href: string };
 
 const SOMA_ITEMS: Sub[] = [
-    { title: 'Round 14 overview', href: somaHome.url() },
+    { title: 'Round 15 overview', href: somaHome.url() },
     { title: 'Leaderboard', href: board.url() },
     { title: 'Our hotkeys', href: hotkeys.url() },
 ];
 
 const SOMA_EARLIER: Sub[] = [
+    [151, 14],
     [150, 13],
     [149, 12],
     [148, 11],
@@ -45,7 +46,11 @@ const SOMA_EARLIER: Sub[] = [
     [146, 9],
     [145, 8],
     [112, 7],
-].map(([comp, round]) => ({ title: `Round ${round} (${comp})`, href: board.url({ query: { comp } }) }));
+].map(([comp, round]) => ({
+    title: `Round ${round} (${comp})`,
+    // the round just finished opens on its summary page (final weights after the review); older rounds on the leaderboard
+    href: comp === 151 ? somaHome.url({ query: { comp } }) : board.url({ query: { comp } }),
+}));
 
 // the SN34 page's tabs, in the order the NPA/34 session chose (2026-11-25)
 const SN34_ITEMS: Sub[] = [

@@ -163,6 +163,9 @@ export type CompetitionInfo = {
     evaluation_end_at: string | null;
     leaderboard_synced_at: string | null;
     is_current: boolean;
+    /** the team's final result once the code review is over (config soma.competitions.<id>) */
+    review_end_at: string | null;
+    final_weights: { hotkey: string; weight: number }[];
 };
 
 export type WatcherInfo = {

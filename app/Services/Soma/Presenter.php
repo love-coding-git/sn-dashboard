@@ -13,6 +13,7 @@ use App\Models\OwnerRegistration;
 use App\Models\Transfer;
 use App\Models\Wallet;
 use App\Models\WatchEvent;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -142,6 +143,10 @@ class Presenter
             'evaluation_end_at' => $c->evaluation_end_at?->toIso8601String(),
             'leaderboard_synced_at' => $c->leaderboard_synced_at?->toIso8601String(),
             'is_current' => $c->id === (int) config('soma.competition'),
+            // the team's final result once the code review is over (config soma.competitions.<id>.review_end / final_weights)
+            'review_end_at' => ($end = config("soma.competitions.{$c->id}.review_end")) ? CarbonImmutable::parse($end, 'UTC')->toIso8601String() : null,
+            'final_weights' => collect(config("soma.competitions.{$c->id}.final_weights", []))
+                ->map(fn ($weight, $hotkey) => ['hotkey' => (string) $hotkey, 'weight' => (float) $weight])->values()->all(),
         ];
     }
 

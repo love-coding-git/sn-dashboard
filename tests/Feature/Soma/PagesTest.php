@@ -44,6 +44,34 @@ class PagesTest extends TestCase
         $this->get(route('soma.miner', ['competition' => 148, 'hotkey' => 'nope']))->assertNotFound();
     }
 
+    public function test_the_round_page_carries_the_final_weights_once_the_review_is_over(): void
+    {
+        config(['soma.competitions.148.review_end' => '2026-10-20 14:23:00', 'soma.competitions.148.final_weights' => ['5AAA' => 0.4, '5BBB' => 0.6]]);
+        $ingest = new Ingest;
+        $c = Competition::ensure(148);
+        $ingest->leaderboard($c, [['hotkey' => '5AAA', 'status' => 'scored', 'lastSubmit' => '2026-10-12T10:00:00Z', 'stage1' => ['score' => 0.3]]], false);
+
+        $this->get(route('soma.home', ['comp' => 148]))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('soma/home')
+            ->where('competition.review_end_at', '2026-10-20T14:23:00+00:00')
+            ->where('competition.final_weights', [['hotkey' => '5AAA', 'weight' => 0.4], ['hotkey' => '5BBB', 'weight' => 0.6]]));
+    }
+
+    public function test_a_new_round_without_dates_or_entries_renders_empty(): void
+    {
+        config(['soma.competition' => 152, 'soma.competitions.152' => ['round' => 15]]);
+
+        $this->get(route('soma.home'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('soma/home')
+            ->where('competition.id', 152)
+            ->where('competition.round', 15)
+            ->where('competition.upload_deadline_at', null)
+            ->where('competition.review_end_at', null)
+            ->where('competition.final_weights', [])
+            ->where('phase', 'stage1')
+            ->has('miners', 0));
+    }
+
     public function test_qualified_entries_read_as_stage_one_until_the_upload_deadline(): void
     {
         $c = Competition::ensure(148);
