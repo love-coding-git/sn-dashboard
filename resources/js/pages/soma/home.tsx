@@ -436,11 +436,13 @@ function Hero(p: {
     // final = the team posted the result after the code review; fresh = a new round with no dates and no entries yet
     const final = p.competition.review_end_at !== null;
     const fresh = p.uploadEnd === null && p.entries === 0;
-    const current = final ? 5 : uploadsOpen || fresh ? 0 : at;
+    // no known deadline and still in stage 1 (the server reads it so while nothing past stage 1 exists): uploads are open
+    const uploadsUnknown = p.uploadEnd === null && p.phase === 'stage1';
+    const current = final ? 5 : uploadsOpen || fresh || uploadsUnknown ? 0 : at;
     // p.done / scoring / running count the current evaluation: stage 2 until the full evaluation starts, then the full evaluation
     const live = (done: number) => `${done} / ${p.passers} scored${p.scoring ? ` · ${p.scoring} scoring` : ''}${p.running ? ` · ${p.running} running` : ''}`;
     const steps: { label: string; icon: LucideIcon; note: string }[] = [
-        { label: 'Uploads', icon: Upload, note: p.uploadEnd ? `${uploadsOpen ? 'close' : 'closed'} ${utc(p.competition.upload_deadline_at)}` : fresh ? 'dates not announced' : '' },
+        { label: 'Uploads', icon: Upload, note: p.uploadEnd ? `${uploadsOpen ? 'close' : 'closed'} ${utc(p.competition.upload_deadline_at)}` : fresh || uploadsUnknown ? 'dates not in config yet' : '' },
         { label: 'Stage 1', icon: Flag, note: `${p.passers} passed` },
         { label: 'Stage 2', icon: Gauge, note: at >= 3 ? `${p.done2} / ${p.passers} scored` : live(p.done) },
         { label: 'Full evaluation', icon: Users, note: at >= 3 ? live(p.done) : 'every stage-1 passer' },

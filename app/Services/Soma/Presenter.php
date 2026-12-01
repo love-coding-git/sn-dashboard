@@ -44,8 +44,13 @@ class Presenter
         $recorded = TaskRun::whereIn('miner_task_id', $all->where('is_screener', false)->pluck('id')->merge($all->where('screener_stage', 2)->pluck('id')))
             ->whereNotNull('weighted_tokens')->selectRaw('miner_task_id, count(*) n')->groupBy('miner_task_id')->pluck('n', 'miner_task_id')->all();
         // stage 2 and the full evaluation start after the upload deadline; before it, "qualified" means passed stage 1
-        // (round 13: 171 of 179 entries "qualified" on 2026-11-10 read as a running full evaluation)
-        $phase = $competition->upload_deadline_at?->isFuture() ? 'stage1' : $this->phase($miners, $full->isNotEmpty());
+        // (round 13: 171 of 179 entries "qualified" on 2026-11-10 read as a running full evaluation). Without a known deadline
+        // (a new round before its dates are in config) the round is still in uploads and stage 1 while no entry has a stage-2
+        // or full-evaluation task and none is evaluating or scored (round 15, 2026-12-01: six stage-1 passers read as a full evaluation).
+        $beforeDeadline = $competition->upload_deadline_at
+            ? $competition->upload_deadline_at->isFuture()
+            : $stage2->isEmpty() && $full->isEmpty() && $miners->whereIn('status', ['evaluating', 'scored'])->isEmpty();
+        $phase = $beforeDeadline ? 'stage1' : $this->phase($miners, $full->isNotEmpty());
         $live = $this->liveScores($all->filter(fn (MinerTask $t) => ! $t->is_screener || $t->screener_stage === 2));
 
         $rows = $miners->map(function (Miner $m) use ($tasks, $stage2, $full, $owners, $history, $rank, $rank2, $progress, $recorded, $live) {

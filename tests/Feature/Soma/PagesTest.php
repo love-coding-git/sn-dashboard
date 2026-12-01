@@ -72,6 +72,16 @@ class PagesTest extends TestCase
             ->has('miners', 0));
     }
 
+    public function test_without_a_known_deadline_stage_one_passers_are_not_a_full_evaluation(): void
+    {
+        config(['soma.competition' => 152, 'soma.competitions.152' => ['round' => 15]]);
+        $ingest = new Ingest;
+        $c = Competition::ensure(152);
+        $ingest->leaderboard($c, [['hotkey' => '5AAA', 'status' => 'qualified', 'lastSubmit' => '2026-12-01T14:32:00Z', 'stage1' => ['score' => 0.3, 'verdict' => 'passed'], 'stage2' => ['score' => null, 'verdict' => 'scheduled']]], false);
+
+        $this->get(route('soma.home'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('phase', 'stage1'));
+    }
+
     public function test_qualified_entries_read_as_stage_one_until_the_upload_deadline(): void
     {
         $c = Competition::ensure(148);

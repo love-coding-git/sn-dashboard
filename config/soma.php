@@ -32,9 +32,10 @@ return [
     // Platform id => round number and the dates shown on the overview (UTC). review_end + final_weights: the team's final
     // result once the code review is over (the round page then shows the round as final with these weights).
     'competitions' => [
-        // round 15: same setup as round 14 (oli 2026-11-30 15:21 UTC); no dates posted yet (2026-12-01 14:4x UTC) - add
-        // upload_deadline / evaluation_end when the team announces them
-        152 => ['round' => 15],
+        // round 15 ("cot-15"): same setup as round 14 (oli 2026-11-30 15:21 UTC; model Claude Haiku 5.5, oli 2026-12-01 15:03 UTC);
+        // uploads 2026-12-01 14:30 -> 12-08 14:30, evaluation -> 12-15 14:30 (the board's timeframe, thesoma.ai/dashboard?comp=152,
+        // 2026-12-01; oli 15:25 UTC "upload window for cot-15 is open!")
+        152 => ['round' => 15, 'upload_deadline' => '2026-12-08 14:30:00', 'evaluation_end' => '2026-12-15 14:30:00'],
         // round 14: uploads 2026-11-17 14:30 -> 11-24 14:30, evaluation -> 12-01 14:30 (oli, SOMA Discord 2026-11-13 11:24 UTC)
         // review over: oli, SOMA Discord 2026-12-01 13:52 UTC ("review is officially over"; the first review list of 2026-11-30
         // 14:03 UTC stood, the seven elements went to the board's first places)
